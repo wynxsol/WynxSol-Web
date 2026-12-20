@@ -1,80 +1,85 @@
-import { useEffect, useRef, useState } from "react";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { PROCESS_STAGES } from "../../data/company";
-import { useReducedMotion } from "../../hooks/useReducedMotion";
-import { ProcessMechanismCanvas } from "./ProcessMechanismCanvas";
+import { useState } from "react";
+
+const STEPS = [
+  {
+    num: "01",
+    title: "Discover",
+    summary: "Map real bottlenecks, data sources, and latency constraints.",
+    output: "System scope & feasibility brief",
+  },
+  {
+    num: "02",
+    title: "Architect",
+    summary: "Design clean APIs, schemas, guardrails, and interface flows.",
+    output: "Architecture spec & milestone plan",
+  },
+  {
+    num: "03",
+    title: "Engineer",
+    summary: "Build modular AI pipelines and operator-ready software.",
+    output: "Tested staging build with live telemetry",
+  },
+  {
+    num: "04",
+    title: "Deploy",
+    summary: "Ship to production with monitoring, fallbacks, and handoff.",
+    output: "Live deployment & operator playbook",
+  },
+];
 
 export function ProcessScene() {
-  const reducedMotion = useReducedMotion();
-  const [activeStage, setActiveStage] = useState(0);
-  const sectionRef = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    const section = sectionRef.current;
-    if (!section || reducedMotion) return;
-
-    const st = ScrollTrigger.create({
-      trigger: section,
-      start: "top 60%",
-      end: "bottom 40%",
-      onUpdate: (self) => {
-        const target = Math.min(
-          PROCESS_STAGES.length - 1,
-          Math.floor(self.progress * PROCESS_STAGES.length)
-        );
-        setActiveStage((prev) => (prev !== target ? target : prev));
-      },
-    });
-
-    return () => {
-      st.kill();
-    };
-  }, [reducedMotion]);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const current = STEPS[activeIdx] || STEPS[0];
+  const progressPct = ((activeIdx + 1) / STEPS.length) * 100;
 
   return (
     <section
-      ref={sectionRef}
-      className="process-scene"
+      className="process-section"
       id="scene-process"
-      data-scene-index="06 | 09"
       aria-labelledby="process-heading"
     >
       <div className="container">
-        <span className="eyebrow-editorial">06 // Our Process</span>
-        <h2
-          className="serif-display"
-          id="process-heading"
-          style={{ fontSize: "var(--text-3xl)", maxWidth: "16ch" }}
-        >
-          PRECISION FROM DISCOVERY TO <span className="text-chrome">DEPLOYMENT.</span>
-        </h2>
-
-        <div className="process-layout">
-          <ProcessMechanismCanvas activeStage={activeStage} />
-
-          <div className="process-rows" id="process-rows">
-            {PROCESS_STAGES.map((stage, idx) => {
-              const active = idx === activeStage;
-              return (
-                <button
-                  key={stage.num}
-                  type="button"
-                  className={`process-row${active ? " is-active" : ""}`}
-                  aria-expanded={active}
-                  onClick={() => setActiveStage(idx)}
-                >
-                  <span className="process-row__num">{stage.num}</span>
-                  <div>
-                    <div className="process-row__title">{stage.title}</div>
-                    <div className="process-row__body">
-                      <p className="process-row__desc">{stage.description}</p>
-                    </div>
-                  </div>
-                  <span className="process-row__toggle">{active ? "\u2212" : "+"}</span>
-                </button>
-              );
-            })}
+        <div className="section-head-row">
+          <div>
+            <span className="eyebrow-editorial">Process</span>
+            <h2 className="section-heading" id="process-heading">
+              From problem to{" "}
+              <em className="editorial-em">deployed software.</em>
+            </h2>
           </div>
+          <span className="process-stage-counter">
+            Step {current.num} of 0{STEPS.length}
+          </span>
+        </div>
+
+        <div className="process-conduit" aria-hidden="true">
+          <div className="process-conduit__fill" style={{ width: `${progressPct}%` }} />
+        </div>
+
+        <div className="process-steps" role="tablist" aria-label="Delivery process steps">
+          {STEPS.map((step, idx) => {
+            const isActive = idx === activeIdx;
+            return (
+              <button
+                key={step.num}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                className={`process-step${isActive ? " is-active" : ""}`}
+                onClick={() => setActiveIdx(idx)}
+                onMouseEnter={() => setActiveIdx(idx)}
+              >
+                <span className="process-step__num">{step.num}</span>
+                <strong className="process-step__title">{step.title}</strong>
+                <p className="process-step__summary">{step.summary}</p>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="process-output-bar" role="status" aria-live="polite">
+          <span className="process-output-bar__label">Deliverable</span>
+          <strong className="process-output-bar__value">{current.output}</strong>
         </div>
       </div>
     </section>

@@ -1,251 +1,211 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { WYNXSOL_CONFIG } from "../../config/wynxsol";
-import { useNavigation } from "../../context/NavigationContext";
-import { useReducedMotion } from "../../hooks/useReducedMotion";
-import { OpeningLogo3DCanvas } from "./OpeningLogo3DCanvas";
+import { useState } from "react";
+import { useMeeting } from "../../context/MeetingContext";
+import { SmartLink } from "../shell/SmartLink";
 
-gsap.registerPlugin(ScrollTrigger);
+type PreviewTab = "vision" | "agents" | "telemetry";
+
+const PREVIEW_TABLES = [
+  { id: "T-01", x: 18, y: 34, status: "attended", label: "Attended" },
+  { id: "T-02", x: 50, y: 26, status: "available", label: "Open" },
+  { id: "T-03", x: 82, y: 32, status: "ready", label: "Ready" },
+  { id: "T-04", x: 50, y: 66, status: "alert", label: "15:00 Alert" },
+  { id: "T-05", x: 18, y: 74, status: "occupied", label: "06:20" },
+  { id: "T-06", x: 82, y: 74, status: "cleaning", label: "Clear" },
+] as const;
 
 export function OpeningScene() {
-  const reducedMotion = useReducedMotion();
-  const { isIntroLoaderActive } = useNavigation();
-  const [webglFailed, setWebglFailed] = useState(false);
-
-  const wrapRef = useRef<HTMLElement | null>(null);
-  const diagRef = useRef<HTMLDivElement | null>(null);
-  const footerRowRef = useRef<HTMLDivElement | null>(null);
-  const titleWrapRef = useRef<HTMLDivElement | null>(null);
-  const titleHeadingRef = useRef<HTMLHeadingElement | null>(null);
-  const fallbackFrameRef = useRef<HTMLDivElement | null>(null);
-  const captionRef = useRef<HTMLDivElement | null>(null);
-  const captionLinesRef = useRef<HTMLDivElement | null>(null);
-  const progressRef = useRef(0);
-
-  const handleWebGLFallback = useCallback(() => {
-    setWebglFailed(true);
-  }, []);
-
-  useLayoutEffect(() => {
-    const wrap = wrapRef.current;
-    if (!wrap) return;
-
-    if (reducedMotion) {
-      progressRef.current = 0.62;
-      return;
-    }
-
-    const ctx = gsap.context(() => {
-      // Phase 1 entrance on initial load (immediate visibility, zero splash lock)
-      gsap.fromTo(
-        ".opening-intro-reveal",
-        { yPercent: 105, opacity: 0 },
-        {
-          yPercent: 0,
-          opacity: 1,
-          duration: 0.72,
-          stagger: 0.08,
-          ease: "power3.out",
-          clearProps: "transform",
-        }
-      );
-
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: wrap,
-          start: "top top",
-          end: "bottom bottom",
-          scrub: 0.35,
-          onUpdate: (self) => {
-            progressRef.current = self.progress;
-            if (diagRef.current) {
-              const angle = 134 + self.progress * 42;
-              diagRef.current.style.setProperty("--diag-angle", `${angle.toFixed(1)}deg`);
-            }
-          },
-        },
-      });
-
-      // Phase 2: Footer cue clears early while "WynxSol" stays visible until 3D halves enter
-      tl.to(
-        footerRowRef.current,
-        {
-          opacity: 0,
-          y: -14,
-          duration: 0.14,
-          ease: "power2.out",
-        },
-        0
-      )
-        .to(
-          titleWrapRef.current,
-          {
-            scale: 0.88,
-            opacity: 0,
-            filter: "blur(7px)",
-            duration: 0.3,
-            ease: "power2.inOut",
-          },
-          0.14
-        )
-        .to(
-          titleHeadingRef.current,
-          {
-            letterSpacing: "0.01em",
-            duration: 0.3,
-            ease: "power2.inOut",
-          },
-          0.14
-        );
-
-      if (fallbackFrameRef.current) {
-        tl.fromTo(
-          fallbackFrameRef.current,
-          { opacity: 0, clipPath: "inset(0% 24% 0% 24%)", scale: 0.92 },
-          {
-            opacity: 1,
-            clipPath: "inset(0% 0% 0% 0%)",
-            scale: 1,
-            duration: 0.36,
-            ease: "power3.out",
-          },
-          0.2
-        ).to(
-          fallbackFrameRef.current,
-          { opacity: 0, y: -28, duration: 0.18, ease: "power2.in" },
-          0.8
-        );
-      }
-
-      // Reveal quiet statement beneath the settled 3D logo (complete before 58%)
-      tl.fromTo(
-        captionRef.current,
-        { opacity: 0, y: 0 },
-        { opacity: 1, duration: 0.14, ease: "none" },
-        0.4
-      )
-        .fromTo(
-          captionLinesRef.current?.querySelectorAll(".opening-caption-line") || [],
-          { yPercent: 110 },
-          { yPercent: 0, duration: 0.16, stagger: 0.04, ease: "power3.out" },
-          0.4
-        )
-        // Dissolve cleanly into Scene 02 without orphaned clipped text or dead black gap
-        .to(
-          captionRef.current,
-          {
-            opacity: 0,
-            y: -28,
-            duration: 0.14,
-            ease: "power2.in",
-          },
-          0.86
-        );
-    }, wrapRef);
-
-    return () => {
-      ctx.revert();
-    };
-  }, [reducedMotion, webglFailed]);
+  const { openMeetingModal } = useMeeting();
+  const [activeTab, setActiveTab] = useState<PreviewTab>("vision");
 
   return (
     <section
-      ref={wrapRef}
-      className="opening-wrap"
+      className="hero-section"
       id="company"
-      data-scene-index="01 | 09"
       aria-labelledby="opening-heading"
-      style={reducedMotion ? { height: "auto", minHeight: "100vh" } : undefined}
     >
-      <span id="scene-opening" style={{ position: "absolute", top: 0, left: 0 }} aria-hidden="true" />
-      <div className="opening-pin">
-        <div ref={diagRef} className="opening-diag-hairline" aria-hidden="true" />
+      <span id="scene-opening" className="sr-only" aria-hidden="true" />
+      <div className="hero-ambient" aria-hidden="true" />
 
-        <div className="opening-stage" id="opening-stage">
-          <span className="eyebrow-editorial opening-kicker" id="opening-kicker">
-            01 // Engineering Studio
-          </span>
-
-          <div className="opening-arena">
-            {reducedMotion ? (
-              <h1 id="opening-heading" className="sr-only">
-                WynxSol — Custom Software &amp; AI Development Company in Islamabad
-              </h1>
-            ) : (
-              <div ref={titleWrapRef} className="opening-title-wrap">
-                <h1 className="opening-wynxsol-title" ref={titleHeadingRef} id="opening-heading">
-                  <span className="line-mask opening-title-mask">
-                    <span className="opening-intro-reveal opening-title-text">
-                      WynxSol
-                    </span>
-                  </span>
-                </h1>
-              </div>
-            )}
-
-            {!webglFailed ? (
-              !isIntroLoaderActive && (
-                <div className="opening-logo-3d-layer" id="opening-logo-stage">
-                  <OpeningLogo3DCanvas
-                    progressRef={progressRef}
-                    reducedMotion={reducedMotion}
-                    onWebGLFallback={handleWebGLFallback}
-                  />
-                </div>
-              )
-            ) : (
-              <div
-                ref={fallbackFrameRef}
-                className="opening-logo-frame opening-logo-fallback-frame"
-                id="opening-logo-stage"
-                style={reducedMotion ? { opacity: 1, clipPath: "none", transform: "none" } : undefined}
-              >
-                <img
-                  src={WYNXSOL_CONFIG.logoImagePath}
-                  alt="WynxSol official metallic WS emblem"
-                  className="opening-logo-img"
-                  decoding="async"
-                />
-              </div>
-            )}
-
-            <div
-              ref={captionRef}
-              className="opening-logo-caption"
-              style={reducedMotion ? { opacity: 1 } : undefined}
-            >
-              <div ref={captionLinesRef} className="opening-caption-stack">
-                <span className="line-mask">
-                  <span className="opening-caption-line opening-logo-wordmark">
-                    WYNXSOL
-                  </span>
-                </span>
-                <span className="line-mask">
-                  <span className="opening-caption-line opening-logo-subhead">
-                    WE BUILD WHAT COMES NEXT.
-                  </span>
-                </span>
-              </div>
-            </div>
+      <div className="container hero-layout">
+        <div className="hero-copy">
+          <div className="hero-status-pill">
+            <i className="hero-pulse-dot" aria-hidden="true" />
+            <span>Islamabad &middot; Serving Pakistan, US, UK &amp; UAE</span>
           </div>
 
-          <div
-            ref={footerRowRef}
-            className="opening-footer-row"
-            id="opening-footer-row"
-            style={reducedMotion ? { opacity: 0.9 } : undefined}
-          >
-            <p className="opening-sub">
-              <span className="line-mask">
-                <span className="opening-intro-reveal">
-                  Intelligence, software and systems engineered to move businesses forward.
-                </span>
-              </span>
-            </p>
-            <span className="opening-scroll-cue" id="opening-scroll-cue">
-              Scroll to discover &darr;
-            </span>
+          <h1 className="hero-headline" id="opening-heading">
+            We engineer AI systems that{" "}
+            <em className="editorial-em">run real operations.</em>
+          </h1>
+
+          <p className="hero-subhead">
+            Custom computer vision, autonomous agents, and production software built to replace
+            manual bottlenecks.
+          </p>
+
+          <div className="hero-actions">
+            <button
+              type="button"
+              className="btn btn--crimson"
+              id="hero-book-meeting-btn"
+              onClick={() => openMeetingModal()}
+            >
+              Book a Meeting
+            </button>
+            <SmartLink to="/restaurant-ai" className="btn btn--outline">
+              Explore Restaurant AI &rarr;
+            </SmartLink>
+          </div>
+        </div>
+
+        <div className="hero-workbench" aria-label="Interactive WynxSol system preview">
+          <div className="hero-wb__chrome">
+            <div className="hero-wb__dots" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </div>
+            <div className="hero-wb__tabs" role="tablist" aria-label="System preview modules">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "vision"}
+                className={`hero-wb__tab${activeTab === "vision" ? " is-active" : ""}`}
+                onClick={() => setActiveTab("vision")}
+              >
+                Floor Vision
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "agents"}
+                className={`hero-wb__tab${activeTab === "agents" ? " is-active" : ""}`}
+                onClick={() => setActiveTab("agents")}
+              >
+                Agent Guardrails
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "telemetry"}
+                className={`hero-wb__tab${activeTab === "telemetry" ? " is-active" : ""}`}
+                onClick={() => setActiveTab("telemetry")}
+              >
+                Telemetry Mesh
+              </button>
+            </div>
+            <SmartLink to="/restaurant-ai" className="hero-wb__launch">
+              Full demo &rarr;
+            </SmartLink>
+          </div>
+
+          <div className="hero-wb__body">
+            {activeTab === "vision" && (
+              <div className="hero-wb__vision">
+                <div className="hero-floor-canvas" aria-hidden="true">
+                  <svg className="hero-floor-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                    <line x1="20" y1="16" x2="45" y2="61" className="hero-dispatch-path" />
+                    <circle cx="20" cy="16" r="1.8" fill="rgba(255,255,255,0.6)" />
+                    <circle cx="45" cy="61" r="1.8" fill="#B81D36" />
+                  </svg>
+                  <span className="hero-zone-label hero-zone-label--tl">Service Station</span>
+                  <span className="hero-zone-label hero-zone-label--tr">Kitchen Pass</span>
+                  {PREVIEW_TABLES.map((t) => (
+                    <div
+                      key={t.id}
+                      className={`hero-table hero-table--${t.status}`}
+                      style={{ left: `${t.x}%`, top: `${t.y}%` }}
+                    >
+                      <strong>{t.id}</strong>
+                      <span>{t.label}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="hero-wb__side">
+                  <div className="hero-wb__meta-row">
+                    <span>CAM-01</span>
+                    <span className="hero-wb__badge-live">Simulated</span>
+                  </div>
+                  <div className="hero-wb__alert">
+                    <span>Escalation trigger</span>
+                    <strong>T-04 waiting 15:00</strong>
+                    <p>Waiter dispatched from Station A.</p>
+                  </div>
+                  <ul className="hero-wb__feed">
+                    <li className="is-active">
+                      <i /> 15:00 &middot; T-04 threshold alert
+                    </li>
+                    <li>
+                      <i /> 14:42 &middot; T-06 departure detected
+                    </li>
+                    <li>
+                      <i /> 12:15 &middot; T-01 attended (42s)
+                    </li>
+                  </ul>
+                  <div className="hero-wb__foot">Zero facial recognition &middot; Zone geometry only</div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === "agents" && (
+              <div className="hero-wb__pipeline">
+                <div className="hero-node-flow">
+                  <div className="hero-node">
+                    <span>Input</span>
+                    <strong>Inbound Ticket</strong>
+                    <small>Webhook &middot; JSON</small>
+                  </div>
+                  <div className="hero-node-arrow" aria-hidden="true">&rarr;</div>
+                  <div className="hero-node hero-node--accent">
+                    <span>Classifier</span>
+                    <strong>Intent &amp; Entities</strong>
+                    <small>184 ms &middot; 98.4%</small>
+                  </div>
+                  <div className="hero-node-arrow" aria-hidden="true">&rarr;</div>
+                  <div className="hero-node">
+                    <span>Policy Gate</span>
+                    <strong>Schema Guardrail</strong>
+                    <small>Deterministic check</small>
+                  </div>
+                  <div className="hero-node-arrow" aria-hidden="true">&rarr;</div>
+                  <div className="hero-node hero-node--ok">
+                    <span>Output</span>
+                    <strong>Verified Action</strong>
+                    <small>Logged + auditable</small>
+                  </div>
+                </div>
+                <div className="hero-wb__log">
+                  <div><span>guardrail.schema</span><em>PASS</em></div>
+                  <div><span>policy.pii_redaction</span><em>ACTIVE</em></div>
+                  <div><span>fallback.human_review</span><em>ARMED</em></div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === "telemetry" && (
+              <div className="hero-wb__mesh">
+                <div className="hero-mesh-row">
+                  <span className="hero-mesh-src">POS Terminal</span>
+                  <span className="hero-mesh-bar"><i style={{ width: "86%" }} /></span>
+                  <span className="hero-mesh-val">order.closed &rarr; CRM</span>
+                </div>
+                <div className="hero-mesh-row">
+                  <span className="hero-mesh-src">Booking API</span>
+                  <span className="hero-mesh-bar"><i style={{ width: "68%" }} /></span>
+                  <span className="hero-mesh-val">table.reserved &rarr; Floor</span>
+                </div>
+                <div className="hero-mesh-row is-alert">
+                  <span className="hero-mesh-src">Vision Node</span>
+                  <span className="hero-mesh-bar"><i style={{ width: "94%" }} /></span>
+                  <span className="hero-mesh-val">dwell.15m &rarr; Alert Bus</span>
+                </div>
+                <div className="hero-mesh-row">
+                  <span className="hero-mesh-src">Ops Console</span>
+                  <span className="hero-mesh-bar"><i style={{ width: "74%" }} /></span>
+                  <span className="hero-mesh-val">state.sync &rarr; Live UI</span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

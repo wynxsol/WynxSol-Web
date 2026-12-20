@@ -2,8 +2,6 @@ import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { Outlet, useLocation } from "react-router-dom";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { WYNXSOL_CONFIG } from "../../config/wynxsol";
-import { BLOG_ARTICLES, getBlogArticleBySlug } from "../../data/blog";
-import { getServiceBySlug } from "../../data/services";
 import { useMeeting } from "../../context/MeetingContext";
 import { shouldShowIntroLoader, useNavigation } from "../../context/NavigationContext";
 import { useWhatsApp } from "../../context/WhatsAppContext";
@@ -21,7 +19,6 @@ export function AppLayout() {
     curtainState,
     setIntroLoaderActive,
     registerHudSync,
-    scrollToTop,
     stopScroll,
     startScroll,
   } = useNavigation();
@@ -52,13 +49,9 @@ export function AppLayout() {
     shouldShowIntroLoader()
   );
 
-  const [sceneCounter, setSceneCounter] = useState(
-    activePage === "restaurant-ai" ? "CH 01 | 03" : "01 | 09"
-  );
   const [activeCompanyRoute, setActiveCompanyRoute] = useState<
     "company" | "process" | "contact"
   >("company");
-  const [showBackToTop, setShowBackToTop] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [isLightMode, setIsLightMode] = useState(false);
 
@@ -74,36 +67,6 @@ export function AppLayout() {
       progressRef.current.style.width = `${pct.toFixed(2)}%`;
     }
 
-    const backTopVisible = window.scrollY > 480;
-    setShowBackToTop((prev) => (prev !== backTopVisible ? backTopVisible : prev));
-
-    let currentIdx = "01 | 09";
-    if (activePage === "services") {
-      currentIdx = "SERVICES // 06";
-    } else if (activePage === "service-detail") {
-      const slug = location.pathname.replace(/^\/services\//, "").replace(/\/+$/, "");
-      const svc = getServiceBySlug(slug);
-      currentIdx = svc ? `SVC ${svc.index} | 06` : "SERVICES // 06";
-    } else if (activePage === "blog") {
-      currentIdx = `BLOG // 0${BLOG_ARTICLES.length}`;
-    } else if (activePage === "blog-detail") {
-      const slug = location.pathname.replace(/^\/blog\//, "").replace(/\/+$/, "");
-      const post = getBlogArticleBySlug(slug);
-      currentIdx = post ? `BLOG ${post.index} | 0${BLOG_ARTICLES.length}` : `BLOG // 0${BLOG_ARTICLES.length}`;
-    } else if (activePage === "about") {
-      currentIdx = "ABOUT // WYNXSOL";
-    } else {
-      const scenes = document.querySelectorAll<HTMLElement>("[data-scene-index]");
-      currentIdx = activePage === "restaurant-ai" ? "CH 01 | 03" : "01 | 09";
-      scenes.forEach((s) => {
-        const rect = s.getBoundingClientRect();
-        if (rect.top <= window.innerHeight * 0.48 && s.dataset.sceneIndex) {
-          currentIdx = s.dataset.sceneIndex;
-        }
-      });
-    }
-    setSceneCounter((prev) => (prev !== currentIdx ? currentIdx : prev));
-
     if (activePage === "company") {
       const procEl = document.getElementById("scene-process");
       const contactEl = document.getElementById("contact") || document.getElementById("scene-contact");
@@ -117,7 +80,7 @@ export function AppLayout() {
       }
       setActiveCompanyRoute((prev) => (prev !== nextRoute ? nextRoute : prev));
     }
-  }, [activePage, location.pathname]);
+  }, [activePage]);
 
   useEffect(() => {
     const unregister = registerHudSync(updateScrollHud);
@@ -228,7 +191,7 @@ export function AppLayout() {
                 className="wynx-brand__img"
               />
             )}
-            <span>WYNXSOL</span>
+            <span>WynxSol</span>
           </SmartLink>
 
           <nav aria-label="Primary Navigation">
@@ -267,9 +230,29 @@ export function AppLayout() {
 
           <div className="wynx-nav__actions">
             <button
+              type="button"
+              className="wynx-theme-btn wynx-theme-btn--desktop"
+              id="wynx-invert-btn"
+              aria-pressed={isLightMode}
+              aria-label={isLightMode ? "Switch to dark mode" : "Switch to light mode"}
+              title={isLightMode ? "Switch to dark mode" : "Switch to light mode"}
+              onClick={toggleSurfaceMode}
+            >
+              {isLightMode ? (
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+              ) : (
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+                </svg>
+              )}
+            </button>
+            <button
               ref={navBookRef}
               type="button"
-              className="btn btn--outline btn--sm wynx-nav__cta-desktop"
+              className="btn btn--crimson btn--sm wynx-nav__cta-desktop"
               id="nav-book-meeting-btn"
               onClick={() => openMeetingModal()}
             >
@@ -278,7 +261,7 @@ export function AppLayout() {
             <button
               ref={navWaRef}
               type="button"
-              className="btn btn--crimson btn--sm wynx-nav__cta-desktop"
+              className="btn btn--outline btn--sm wynx-nav__cta-desktop"
               onClick={() => openWhatsApp()}
             >
               WhatsApp
@@ -302,39 +285,6 @@ export function AppLayout() {
         </div>
       </header>
 
-      <div className="wynx-hud-bottom">
-        <button
-          type="button"
-          className="wynx-hud-pill wynx-hud-pill--btn"
-          id="wynx-invert-btn"
-          aria-pressed={isLightMode}
-          onClick={toggleSurfaceMode}
-        >
-          <svg className="wynx-hud-orbit" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-            <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1" />
-            <circle cx="6" cy="1.8" r="1.4" fill="currentColor" />
-          </svg>
-          <span>{isLightMode ? "Dark Mode" : "Light Mode"}</span>
-        </button>
-
-        <div className="wynx-hud-right">
-          {showBackToTop && (
-            <button
-              type="button"
-              className="wynx-hud-pill wynx-hud-pill--btn"
-              id="wynx-back-to-top"
-              aria-label="Back to top"
-              onClick={scrollToTop}
-            >
-              &uarr; Top
-            </button>
-          )}
-          <span className="wynx-hud-pill" id="wynx-scene-counter">
-            {sceneCounter}
-          </span>
-        </div>
-      </div>
-
       <div
         className={`mobile-drawer${drawerOpen ? " is-open" : ""}`}
         id="wynx-drawer"
@@ -347,14 +297,14 @@ export function AppLayout() {
         <div className="mobile-drawer__head">
           <span
             style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: "11px",
-              letterSpacing: "0.14em",
-              textTransform: "uppercase",
+              fontFamily: "var(--font-sans)",
+              fontSize: "12.5px",
+              fontWeight: 500,
+              letterSpacing: "0.01em",
               color: "var(--text-muted)",
             }}
           >
-            WYNXSOL // NAVIGATION
+            WynxSol Navigation
           </span>
           <button
             type="button"
@@ -412,11 +362,21 @@ export function AppLayout() {
           <li>
             <SmartLink
               to="/restaurant-ai"
-              className="mobile-drawer__link text-chrome"
+              className="mobile-drawer__link"
               tabIndex={drawerOpen ? 0 : -1}
               onClick={() => closeDrawer(false)}
             >
               Restaurant Intelligence
+            </SmartLink>
+          </li>
+          <li>
+            <SmartLink
+              to="/blog"
+              className="mobile-drawer__link"
+              tabIndex={drawerOpen ? 0 : -1}
+              onClick={() => closeDrawer(false)}
+            >
+              Blog
             </SmartLink>
           </li>
           <li>
@@ -431,7 +391,17 @@ export function AppLayout() {
           </li>
         </ul>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+          <button
+            type="button"
+            className="btn btn--outline"
+            id="drawer-theme-btn"
+            aria-pressed={isLightMode}
+            tabIndex={drawerOpen ? 0 : -1}
+            onClick={toggleSurfaceMode}
+          >
+            {isLightMode ? "Switch to Dark Mode" : "Switch to Light Mode"}
+          </button>
           <button
             type="button"
             className="btn btn--crimson"

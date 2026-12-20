@@ -1,6 +1,4 @@
 import { OpeningScene } from "../components/company/OpeningScene";
-import { PerceptionCorridorScene } from "../components/company/PerceptionCorridorScene";
-import { PhilosophyScene } from "../components/company/PhilosophyScene";
 import { CapabilitiesScene } from "../components/company/CapabilitiesScene";
 import { WorkScene } from "../components/company/WorkScene";
 import { ProcessScene } from "../components/company/ProcessScene";
@@ -15,8 +13,6 @@ export function CompanyPage() {
   return (
     <>
       <OpeningScene />
-      <PerceptionCorridorScene />
-      <PhilosophyScene />
       <CapabilitiesScene />
       <WorkScene />
       <ProcessScene />

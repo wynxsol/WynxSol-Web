@@ -1,17 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { WYNXSOL_CONFIG } from "../../config/wynxsol";
 import { SERVICES } from "../../data/services";
 import { useMeeting } from "../../context/MeetingContext";
 import { useNavigation } from "../../context/NavigationContext";
 import { useWhatsApp } from "../../context/WhatsAppContext";
 import { useMagnetic } from "../../hooks/useMagnetic";
-import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { sendAutomaticEmail, type EmailDeliveryResult } from "../../utils/emailDelivery";
 import { SmartLink } from "../shell/SmartLink";
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface FormErrors {
   name: string;
@@ -23,7 +18,6 @@ interface FormErrors {
 const EMPTY_ERRORS: FormErrors = { name: "", email: "", company: "", desc: "" };
 
 export function ContactScene() {
-  const reducedMotion = useReducedMotion();
   const { openWhatsApp } = useWhatsApp();
   const { openMeetingModal } = useMeeting();
   const { scrollToTop } = useNavigation();
@@ -62,38 +56,6 @@ export function ContactScene() {
       }, 2000);
     });
   };
-
-  useLayoutEffect(() => {
-    const section = sectionRef.current;
-    if (!section || reducedMotion) return;
-
-    const ctx = gsap.context(() => {
-      const lines = section.querySelectorAll(".contact-reveal-line");
-      if (lines.length) {
-        gsap.fromTo(
-          lines,
-          { yPercent: 105, opacity: 0 },
-          {
-            yPercent: 0,
-            opacity: 1,
-            duration: 0.72,
-            stagger: 0.1,
-            ease: "power3.out",
-            clearProps: "transform",
-            scrollTrigger: {
-              trigger: section,
-              start: "top 78%",
-              once: true,
-            },
-          }
-        );
-      }
-    }, sectionRef);
-
-    return () => {
-      ctx.revert();
-    };
-  }, [reducedMotion]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -147,20 +109,14 @@ export function ContactScene() {
       ref={sectionRef}
       className="contact-scene"
       id="contact"
-      data-scene-index="09 | 09"
       aria-labelledby="contact-heading"
     >
-      <span id="scene-contact" style={{ position: "absolute", top: 0, left: 0 }} aria-hidden="true" />
+      <span id="scene-contact" className="sr-only" aria-hidden="true" />
 
       <div className="container contact-scene__inner">
-        <span className="eyebrow-editorial">09 // Contact</span>
-        <h2 className="contact-headline" id="contact-heading">
-          <span className="line-mask">
-            <span className="contact-reveal-line">LET&apos;S BUILD</span>
-          </span>
-          <span className="line-mask">
-            <span className="contact-reveal-line text-chrome">WHAT&apos;S NEXT.</span>
-          </span>
+        <span className="eyebrow-editorial">Contact</span>
+        <h2 className="section-heading contact-headline" id="contact-heading">
+          Let&apos;s build <em className="editorial-em">what&apos;s next.</em>
         </h2>
 
         <div className="contact-grid">
@@ -341,7 +297,7 @@ export function ContactScene() {
         <div className="container">
           <div className="footer-brand-lockup" aria-hidden="true">
             <img src={WYNXSOL_CONFIG.logoAssetPath} alt="" className="footer-logo-mark" />
-            <div className="footer-wordmark">WYNXSOL</div>
+            <div className="footer-wordmark">WynxSol</div>
           </div>
 
           <div className="footer-meta-bar">
@@ -350,7 +306,8 @@ export function ContactScene() {
               <SmartLink to="/services">Services</SmartLink>
               <SmartLink to="/about">About</SmartLink>
               <SmartLink to="/#scene-process">Process</SmartLink>
-              <SmartLink to="/restaurant-ai">Restaurant Intelligence &rarr;</SmartLink>
+              <SmartLink to="/blog">Blog</SmartLink>
+              <SmartLink to="/restaurant-ai">Restaurant Intelligence</SmartLink>
             </div>
 
             <div className="footer-meta-right">
@@ -361,13 +318,29 @@ export function ContactScene() {
               >
                 {WYNXSOL_CONFIG.contactEmail}
               </a>
+              <a
+                href="https://www.linkedin.com/company/wynx-sol/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer-social-link"
+              >
+                LinkedIn {"\u2197"}
+              </a>
+              <a
+                href="https://github.com/wynxsol"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer-social-link"
+              >
+                GitHub {"\u2197"}
+              </a>
               <button
                 type="button"
                 className="btn btn--outline btn--sm"
                 id="footer-back-to-top"
                 onClick={scrollToTop}
               >
-                &uarr; Back to Top
+                &uarr; Top
               </button>
             </div>
           </div>

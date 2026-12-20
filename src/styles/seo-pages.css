@@ -44,20 +44,26 @@
 }
 
 .faq-list {
-  display: grid;
-  gap: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--hairline);
 }
 
 .faq-item {
-  border: 1px solid var(--hairline);
-  background: var(--surface-charcoal);
-  border-radius: var(--radius-xs);
-  transition: border-color 0.25s ease, background-color 0.25s ease;
+  border: none;
+  border-bottom: 1px solid var(--hairline);
+  background: transparent;
+  border-radius: 0;
+  transition: background-color 0.25s ease;
 }
 
 .faq-item[open] {
   border-color: var(--hairline-strong);
-  background: var(--surface-graphite);
+  background: rgba(255, 255, 255, 0.015);
+}
+
+html[data-surface-mode="light"] .faq-item[open] {
+  background: rgba(15, 16, 20, 0.025);
 }
 
 .faq-summary {

@@ -3,6 +3,7 @@ export interface FounderInfo {
   index: string;
   name: string;
   role: string;
+  focus: string;
   initials: string;
   photoPath: string;
   photoWidth: number;
@@ -76,36 +77,39 @@ export const WYNXSOL_CONFIG: WynxsolConfig = {
       index: "01",
       name: "Deepak Raj",
       role: "CEO & Founder",
+      focus: "Product strategy & client delivery",
       initials: "DR",
       photoPath: "/assets/founders/deepak-raj.jpg",
       photoWidth: 802,
       photoHeight: 1024,
-      photoPosition: "50% 12%",
-      photoScale: 1.24,
+      photoPosition: "50% 14%",
+      photoScale: 1.06,
     },
     {
       id: "muhammad-measam-raza",
       index: "02",
       name: "Muhammad Measam Raza",
       role: "CTO & Co-Founder",
+      focus: "AI systems & software architecture",
       initials: "MR",
       photoPath: "/assets/founders/muhammad-measam-raza.jpg",
       photoWidth: 799,
       photoHeight: 1024,
       photoPosition: "50% 18%",
-      photoScale: 1.02,
+      photoScale: 1.04,
     },
     {
       id: "abdul-mutlib-ali",
       index: "03",
       name: "Abdul Mutlib Ali",
       role: "Co-Founder",
+      focus: "Engineering & delivery operations",
       initials: "AM",
       photoPath: "/assets/founders/abdul-mutlib-ali.jpg",
       photoWidth: 764,
       photoHeight: 1024,
       photoPosition: "50% 14%",
-      photoScale: 1.0,
+      photoScale: 1.02,
     },
   ],
 

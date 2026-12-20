@@ -6,27 +6,21 @@ export function FaqScene() {
     <section
       className="faq-scene"
       id="scene-faq"
-      data-scene-index="08 | 09"
       aria-labelledby="faq-heading"
     >
       <div className="container">
         <div className="faq-grid">
           <div className="faq-aside">
-            <span className="eyebrow-editorial">08 // Frequently Asked Questions</span>
-            <h2
-              className="serif-display"
-              id="faq-heading"
-              style={{ fontSize: "var(--text-3xl)", marginBottom: "1rem" }}
-            >
-              ANSWERS, <span className="text-chrome">ENGINEERED.</span>
+            <span className="eyebrow-editorial">FAQ</span>
+            <h2 className="section-heading" id="faq-heading" style={{ marginBottom: "0.85rem" }}>
+              Common <em className="editorial-em">questions.</em>
             </h2>
-            <p className="body-copy" style={{ fontSize: "14.5px", maxWidth: "40ch" }}>
-              Clear details on how WynxSol works with organizations in Islamabad, across Pakistan,
-              and internationally in the US, UK, and UAE.
+            <p className="body-copy" style={{ fontSize: "14px", maxWidth: "36ch" }}>
+              How we scope, build, and ship AI and software systems for global teams.
             </p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.65rem", marginTop: "1.5rem" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem", marginTop: "1.25rem" }}>
               <SmartLink to="/services" className="btn btn--outline btn--sm">
-                Explore All Services &rarr;
+                Services &rarr;
               </SmartLink>
               <SmartLink to="/about" className="btn btn--outline btn--sm">
                 About WynxSol

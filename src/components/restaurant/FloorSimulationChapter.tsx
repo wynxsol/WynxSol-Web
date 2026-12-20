@@ -311,7 +311,11 @@ export function FloorSimulationChapter() {
   const waitingCount = tables.filter((t) => t.status === "awaiting_waiter").length;
   const cleaningCount = tables.filter((t) => t.status === "awaiting_cleaning").length;
 
-  const activeTelemetryMax = STAGE_TO_TELEMETRY_MAX[stage] || 4;
+  const table04 = tables.find((t) => t.id === "04");
+  const activeTelemetryMax =
+    stage === 2 && table04?.status !== "awaiting_waiter"
+      ? 5
+      : STAGE_TO_TELEMETRY_MAX[stage] || 4;
   const stageMeta = STAGE_META[stage] || STAGE_META[1];
 
   return (
@@ -335,14 +339,14 @@ export function FloorSimulationChapter() {
           >
             <div>
               <span className="eyebrow-editorial">
-                Chapter 02 // Interactive Floor Simulation
+                Interactive Floor Simulation
               </span>
               <h2
-                className="serif-display"
+                className="section-heading"
                 id="sim-heading"
-                style={{ fontSize: "clamp(2.2rem, 5vw, 4.6rem)", textTransform: "uppercase" }}
+                style={{ fontSize: "clamp(2rem, 4.2vw, 3.6rem)" }}
               >
-                TOP-DOWN FLOOR INTELLIGENCE.
+                Top-down floor <em className="editorial-em">intelligence.</em>
               </h2>
               <p className="lead-copy" style={{ marginTop: "0.75rem" }}>
                 Not connected to live CCTV cameras or deployed in a restaurant. Zero facial

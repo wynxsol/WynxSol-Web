@@ -1,101 +1,50 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useState, type CSSProperties } from "react";
 import { WYNXSOL_CONFIG } from "../../config/wynxsol";
-import { useReducedMotion } from "../../hooks/useReducedMotion";
-
-gsap.registerPlugin(ScrollTrigger);
 
 export function FoundersScene() {
-  const reducedMotion = useReducedMotion();
-  const sectionRef = useRef<HTMLElement | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
-
-  useLayoutEffect(() => {
-    const section = sectionRef.current;
-    if (!section || reducedMotion) return;
-
-    const ctx = gsap.context(() => {
-      const frames = section.querySelectorAll(".founder-portrait-frame");
-      const metaBlocks = section.querySelectorAll(".founder-meta");
-
-      if (frames.length) {
-        gsap.fromTo(
-          frames,
-          { clipPath: "inset(100% 0% 0% 0%)", opacity: 0.4 },
-          {
-            clipPath: "inset(0% 0% 0% 0%)",
-            opacity: 1,
-            duration: 0.8,
-            stagger: 0.1,
-            ease: "power3.out",
-            clearProps: "clipPath",
-            scrollTrigger: {
-              trigger: ".founders-gallery",
-              start: "top 82%",
-              once: true,
-            },
-          }
-        );
-      }
-
-      if (metaBlocks.length) {
-        gsap.fromTo(
-          metaBlocks,
-          { y: 18, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.65,
-            stagger: 0.1,
-            delay: 0.15,
-            ease: "power3.out",
-            clearProps: "transform",
-            scrollTrigger: {
-              trigger: ".founders-gallery",
-              start: "top 82%",
-              once: true,
-            },
-          }
-        );
-      }
-    }, sectionRef);
-
-    return () => {
-      ctx.revert();
-    };
-  }, [reducedMotion]);
 
   return (
     <section
-      ref={sectionRef}
       className="founders-scene"
       id="scene-founders"
-      data-scene-index="07 | 09"
       aria-labelledby="founders-heading"
     >
       <div className="container">
         <div className="founders-header-row">
           <div>
-            <span className="eyebrow-editorial">07 // The Founders</span>
-            <h2 className="serif-display" id="founders-heading" style={{ fontSize: "var(--text-3xl)" }}>
-              LEADERSHIP.
+            <span className="eyebrow-editorial">Leadership</span>
+            <h2 className="section-heading" id="founders-heading">
+              Built by{" "}
+              <em className="editorial-em">engineers.</em>
             </h2>
           </div>
           <div className="founders-header-aside">
-            <span className="founders-region-tag">Pakistan &amp; International Delivery</span>
-            <p className="body-copy" style={{ fontSize: "13px", maxWidth: "36ch" }}>
-              Engineering leadership driving AI systems, computer vision, and bespoke software
-              infrastructure.
+            <p className="body-copy" style={{ fontSize: "14px", maxWidth: "36ch" }}>
+              Based in Islamabad, partnering with teams across Pakistan, the US, UK, and UAE.
             </p>
+            <div className="founders-social-links">
+              <a
+                href="https://www.linkedin.com/company/wynx-sol/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn--outline btn--sm"
+              >
+                LinkedIn {"\u2197"}
+              </a>
+              <a
+                href="https://github.com/wynxsol"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn--outline btn--sm"
+              >
+                GitHub {"\u2197"}
+              </a>
+            </div>
           </div>
         </div>
 
-        <div
-          className={`founders-gallery${
-            WYNXSOL_CONFIG.founders.length === 2 ? " founders-gallery--two" : ""
-          }`}
-        >
+        <div className="founders-gallery">
           {WYNXSOL_CONFIG.founders.map((founder) => {
             const imgFailed = Boolean(failedImages[founder.id]);
             const photoVars = {
@@ -128,14 +77,13 @@ export function FoundersScene() {
                       <span>{founder.initials}</span>
                     </div>
                   )}
-                  <span className="founder-portrait-index" aria-hidden="true">
-                    {founder.index}
-                  </span>
+                  <div className="founder-portrait-vignette" aria-hidden="true" />
                 </div>
 
                 <div className="founder-meta">
                   <div className="founder-role">{founder.role}</div>
-                  <h3 className="serif-display founder-name">{founder.name}</h3>
+                  <h3 className="founder-name">{founder.name}</h3>
+                  <p className="founder-focus">{founder.focus}</p>
                 </div>
               </article>
             );

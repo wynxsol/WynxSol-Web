@@ -5,6 +5,7 @@ import "./styles/base.css";
 import "./styles/components.css";
 import "./styles/pages.css";
 import "./styles/seo-pages.css";
+import "./styles/home.css";
 import App from "./App";
 
 const rootEl = document.getElementById("root");

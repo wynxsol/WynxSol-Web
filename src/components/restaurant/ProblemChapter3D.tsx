@@ -533,12 +533,10 @@ export function ProblemChapter3D() {
 
             <div className="problem-headline-block">
               <span className="eyebrow-editorial" style={{ marginBottom: "0.5rem" }}>
-                Chapter 01 // Dining Floor Blind Spots
+                Dining floor blind spots
               </span>
-              <h1 className="serif-display problem-headline" id="problem-heading">
-                EVERY MINUTE
-                <br />
-                MATTERS.
+              <h1 className="problem-headline" id="problem-heading">
+                Every minute <em className="editorial-em">matters.</em>
               </h1>
             </div>
           </div>

@@ -11,7 +11,7 @@ export function SiteFooter() {
       <div className="container">
         <div className="footer-brand-lockup" aria-hidden="true">
           <img src={WYNXSOL_CONFIG.logoAssetPath} alt="" className="footer-logo-mark" />
-          <div className="footer-wordmark">WYNXSOL</div>
+          <div className="footer-wordmark">WynxSol</div>
         </div>
 
         <div className="footer-meta-bar">
@@ -19,7 +19,7 @@ export function SiteFooter() {
             <SmartLink to="/">Home</SmartLink>
             <SmartLink to="/services">Services</SmartLink>
             <SmartLink to="/about">About</SmartLink>
-            <SmartLink to="/restaurant-ai">Restaurant Intelligence &rarr;</SmartLink>
+            <SmartLink to="/restaurant-ai">Restaurant Intelligence</SmartLink>
             <SmartLink to="/blog">Blog</SmartLink>
             <SmartLink to="/#contact">Contact</SmartLink>
           </div>
@@ -31,12 +31,28 @@ export function SiteFooter() {
             >
               {WYNXSOL_CONFIG.contactEmail}
             </a>
+            <a
+              href="https://www.linkedin.com/company/wynx-sol/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="footer-social-link"
+            >
+              LinkedIn {"\u2197"}
+            </a>
+            <a
+              href="https://github.com/wynxsol"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="footer-social-link"
+            >
+              GitHub {"\u2197"}
+            </a>
             <button
               type="button"
               className="btn btn--outline btn--sm"
               onClick={scrollToTop}
             >
-              &uarr; Back to Top
+              &uarr; Top
             </button>
           </div>
         </div>

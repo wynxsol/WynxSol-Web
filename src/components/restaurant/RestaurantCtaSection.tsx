@@ -18,17 +18,17 @@ export function RestaurantCtaSection() {
         aria-labelledby="rest-cta-heading"
       >
         <div className="container">
-          <span className="eyebrow-editorial">Deploy Hospitality Vision</span>
+          <span className="eyebrow-editorial">Deploy hospitality vision</span>
           <h2
-            className="serif-display"
+            className="section-heading"
             id="rest-cta-heading"
             style={{
-              fontSize: "clamp(2.4rem, 5.8vw, 5.4rem)",
-              textTransform: "uppercase",
-              maxWidth: "15ch",
+              fontSize: "clamp(2.2rem, 4.8vw, 4.2rem)",
+              maxWidth: "16ch",
             }}
           >
-            BRING FLOOR VISIBILITY TO YOUR RESTAURANT.
+            Bring floor visibility to your{" "}
+            <em className="editorial-em">restaurant.</em>
           </h2>
           <p className="lead-copy" style={{ marginTop: "1.1rem", maxWidth: "52ch" }}>
             Interested in piloting Restaurant Intelligence or building custom computer vision workflows

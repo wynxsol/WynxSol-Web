@@ -1,32 +1,31 @@
 /* ============================================================================
-   WYNX SOLUTIONS — MONOCHROMATIC DESIGN TOKENS
-   BLACK. WHITE. CHROME.
-   Pure obsidian/charcoal surfaces, crisp white typography, liquid silver metal.
-   Zero blue, zero cyan, zero neon accents.
+   WYNXSOL — EDITORIAL TECH DESIGN TOKENS
+   Calibrated obsidian dark surfaces, warm gallery light mode, crimson accent.
    ============================================================================ */
 
 :root {
   /* Typography */
-  --font-display: 'Switzer', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
-  --font-sans: 'Switzer', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  --font-display: 'Inter Tight', 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  --font-editorial: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Continuous Dark Studio Surface Elevation Scale (Default) */
-  --surface-pitch: #000000;
-  --surface-obsidian: #070708;
-  --surface-charcoal: #0E0E10;
-  --surface-graphite: #151518;
-  --surface-panel: #1B1B1F;
+  /* Calibrated Obsidian Dark Surface Elevation Scale (Default) */
+  --surface-pitch: #08090B;
+  --surface-obsidian: #0B0C0F;
+  --surface-charcoal: #111216;
+  --surface-graphite: #16181E;
+  --surface-panel: #1A1D24;
 
-  /* Crisp Monochrome Typography */
-  --text-primary: #FFFFFF;
-  --text-secondary: rgba(255, 255, 255, 0.70);
-  --text-muted: rgba(255, 255, 255, 0.44);
-  --text-subtle: rgba(255, 255, 255, 0.24);
+  /* High-Contrast Typography */
+  --text-primary: #F4F5F7;
+  --text-secondary: rgba(244, 245, 247, 0.72);
+  --text-muted: rgba(244, 245, 247, 0.52);
+  --text-subtle: rgba(244, 245, 247, 0.28);
 
-  /* Architectural Hairlines */
-  --hairline: rgba(255, 255, 255, 0.11);
-  --hairline-strong: rgba(255, 255, 255, 0.24);
+  /* Ultra-Subtle Architectural Hairlines */
+  --hairline: rgba(255, 255, 255, 0.08);
+  --hairline-strong: rgba(255, 255, 255, 0.14);
 
   /* Realistic Metallic Silver & Polished Chrome */
   --chrome-highlight: #F4F5F7;
@@ -106,21 +105,21 @@
   --z-cursor: 400;
 }
 
-/* Optional Light Gallery Mode (pure neutral grey/white inversion — safe for photos & chrome) */
+/* Warm Gallery Light Mode */
 html[data-surface-mode="light"] {
-  --surface-pitch: #F5F5F6;
-  --surface-obsidian: #EFEFF1;
-  --surface-charcoal: #E6E6EA;
-  --surface-graphite: #FFFFFF;
-  --surface-panel: #FBFBFB;
+  --surface-pitch: #F6F5F1;
+  --surface-obsidian: #F9F8F5;
+  --surface-charcoal: #FFFFFF;
+  --surface-graphite: #F0EFEA;
+  --surface-panel: #EAE8E1;
 
-  --text-primary: #09090B;
-  --text-secondary: rgba(9, 9, 11, 0.70);
-  --text-muted: rgba(9, 9, 11, 0.48);
-  --text-subtle: rgba(9, 9, 11, 0.26);
+  --text-primary: #0F1014;
+  --text-secondary: rgba(15, 16, 20, 0.72);
+  --text-muted: rgba(15, 16, 20, 0.54);
+  --text-subtle: rgba(15, 16, 20, 0.28);
 
-  --hairline: rgba(9, 9, 11, 0.11);
-  --hairline-strong: rgba(9, 9, 11, 0.25);
+  --hairline: rgba(15, 16, 20, 0.09);
+  --hairline-strong: rgba(15, 16, 20, 0.17);
 
   --chrome-gradient: linear-gradient(
     135deg,
