@@ -20,7 +20,7 @@ const PLATE_SPECS = [
 export function ProcessMechanismCanvas({ activeStage }: ProcessMechanismCanvasProps) {
   const reducedMotion = useReducedMotion();
   const wrapRef = useRef<HTMLDivElement | null>(null);
-  const isNearViewport = useNearViewport(wrapRef, "500px 0px");
+  const isNearViewport = useNearViewport(wrapRef, "600px 0px", false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const stageStateRef = useRef({
@@ -56,8 +56,8 @@ export function ProcessMechanismCanvas({ activeStage }: ProcessMechanismCanvasPr
 
     let renderer: THREE.WebGLRenderer | null = null;
     try {
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-      const maxDpr = window.innerWidth <= 768 ? 1.5 : 2;
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "default" });
+      const maxDpr = window.innerWidth <= 768 ? 1 : 1.5;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.22;
@@ -164,9 +164,10 @@ export function ProcessMechanismCanvas({ activeStage }: ProcessMechanismCanvasPr
     renderNowRef.current = renderFrame;
 
     let rafId: number | null = null;
+    let contextLost = false;
     const animate = () => {
       const s = stageStateRef.current;
-      if (!s.isMechVisible) {
+      if (!s.isMechVisible || document.hidden || contextLost) {
         rafId = null;
         return;
       }
@@ -181,15 +182,38 @@ export function ProcessMechanismCanvas({ activeStage }: ProcessMechanismCanvasPr
       }
     };
 
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId !== null) {
+          window.cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      } else if (stageStateRef.current.isMechVisible && !contextLost && !reducedMotion && rafId === null) {
+        rafId = window.requestAnimationFrame(animate);
+      }
+    };
+    canvas.addEventListener("webglcontextlost", onContextLost);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
     let obs: IntersectionObserver | null = null;
     if ("IntersectionObserver" in window) {
       obs = new IntersectionObserver(
         (entries) => {
           stageStateRef.current.isMechVisible = entries[0].isIntersecting;
-          if (entries[0].isIntersecting && !reducedMotion && rafId === null) {
-            rafId = window.requestAnimationFrame(animate);
-          } else if (entries[0].isIntersecting) {
-            renderFrame();
+          if (entries[0].isIntersecting && !document.hidden && !contextLost) {
+            if (!reducedMotion && rafId === null) {
+              rafId = window.requestAnimationFrame(animate);
+            } else {
+              renderFrame();
+            }
           }
         },
         { rootMargin: "150px" }
@@ -199,7 +223,7 @@ export function ProcessMechanismCanvas({ activeStage }: ProcessMechanismCanvasPr
       stageStateRef.current.isMechVisible = true;
     }
 
-    if (!reducedMotion && stageStateRef.current.isMechVisible) {
+    if (!reducedMotion && stageStateRef.current.isMechVisible && !document.hidden && !contextLost) {
       rafId = window.requestAnimationFrame(animate);
     } else {
       renderFrame();
@@ -208,12 +232,19 @@ export function ProcessMechanismCanvas({ activeStage }: ProcessMechanismCanvasPr
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       obs?.disconnect();
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("resize", resize);
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerleave", onPointerLeave);
       renderNowRef.current = null;
       disposables.forEach((d) => d.dispose());
       activeRenderer.dispose();
+      try {
+        if (!contextLost) activeRenderer.forceContextLoss();
+      } catch {
+        // Ignore teardown context loss errors
+      }
     };
   }, [isNearViewport, reducedMotion]);
 

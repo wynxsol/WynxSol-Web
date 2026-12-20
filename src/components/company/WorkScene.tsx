@@ -13,7 +13,7 @@ export function WorkScene() {
   const reducedMotion = useReducedMotion();
   const { openWhatsApp } = useWhatsApp();
   const sectionRef = useRef<HTMLElement | null>(null);
-  const isNearViewport = useNearViewport(sectionRef, "500px 0px");
+  const isNearViewport = useNearViewport(sectionRef, "600px 0px", false);
   const leftLineRef = useRef<HTMLSpanElement | null>(null);
   const rightLineRef = useRef<HTMLSpanElement | null>(null);
 

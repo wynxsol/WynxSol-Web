@@ -131,9 +131,9 @@ export function OpeningLogo3DCanvas({
         canvas,
         antialias: true,
         alpha: true,
-        powerPreference: "high-performance",
+        powerPreference: "default",
       });
-      const maxDpr = window.innerWidth <= 768 ? 1.5 : 2;
+      const maxDpr = window.innerWidth <= 768 ? 1 : 1.5;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.28;
@@ -163,8 +163,8 @@ export function OpeningLogo3DCanvas({
       bevelEnabled: true,
       bevelThickness: 0.068,
       bevelSize: 0.042,
-      bevelSegments: 10,
-      curveSegments: 16,
+      bevelSegments: 4,
+      curveSegments: 8,
     };
 
     const leftWingShape = createRoundedSvgShape(
@@ -315,8 +315,9 @@ export function OpeningLogo3DCanvas({
     };
 
     let rafId: number | null = null;
+    let contextLost = false;
     const renderLoop = (now: number) => {
-      if (!isVisible) {
+      if (!isVisible || document.hidden || contextLost) {
         rafId = null;
         return;
       }
@@ -329,12 +330,34 @@ export function OpeningLogo3DCanvas({
       }
     };
 
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      onWebGLFallback?.();
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId !== null) {
+          window.cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      } else if (isVisible && !contextLost && !reducedMotion && rafId === null) {
+        rafId = window.requestAnimationFrame(renderLoop);
+      }
+    };
+    canvas.addEventListener("webglcontextlost", onContextLost);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
     let obs: IntersectionObserver | null = null;
     if ("IntersectionObserver" in window) {
       obs = new IntersectionObserver(
         (entries) => {
           isVisible = entries[0].isIntersecting;
-          if (isVisible) {
+          if (isVisible && !document.hidden && !contextLost) {
             if (!reducedMotion && rafId === null) {
               rafId = window.requestAnimationFrame(renderLoop);
             } else {
@@ -349,7 +372,9 @@ export function OpeningLogo3DCanvas({
     }
 
     if (!reducedMotion) {
-      rafId = window.requestAnimationFrame(renderLoop);
+      if (!document.hidden && !contextLost) {
+        rafId = window.requestAnimationFrame(renderLoop);
+      }
     } else {
       applySceneState(0);
       activeRenderer.render(scene, camera);
@@ -358,11 +383,18 @@ export function OpeningLogo3DCanvas({
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       obs?.disconnect();
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("mouseleave", onPointerLeave);
       disposables.forEach((d) => d.dispose());
       activeRenderer.dispose();
+      try {
+        if (!contextLost) activeRenderer.forceContextLoss();
+      } catch {
+        // Ignore teardown context loss errors
+      }
     };
   }, [progressRef, reducedMotion, onWebGLFallback]);
 

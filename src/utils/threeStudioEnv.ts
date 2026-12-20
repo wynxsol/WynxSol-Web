@@ -11,8 +11,8 @@ export interface StudioChromeEnv {
  * with zero color cast.
  */
 export function createStudioChromeEnv(renderer: THREE.WebGLRenderer): StudioChromeEnv {
-  const width = 1024;
-  const height = 512;
+  const width = 512;
+  const height = 256;
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -30,52 +30,52 @@ export function createStudioChromeEnv(renderer: THREE.WebGLRenderer): StudioChro
     ctx.fillRect(0, 0, width, height);
 
     // Primary overhead crisp white softbox bank
-    const topSoftbox = ctx.createLinearGradient(0, 32, 0, 124);
+    const topSoftbox = ctx.createLinearGradient(0, 16, 0, 62);
     topSoftbox.addColorStop(0.0, "rgba(255,255,255,0)");
     topSoftbox.addColorStop(0.32, "rgba(255,255,255,0.98)");
     topSoftbox.addColorStop(0.68, "rgba(232,234,238,0.96)");
     topSoftbox.addColorStop(1.0, "rgba(255,255,255,0)");
     ctx.fillStyle = topSoftbox;
-    ctx.fillRect(60, 32, 904, 92);
+    ctx.fillRect(30, 16, 452, 46);
 
     // Secondary sharp specular light blades for liquid-chrome contrast
     ctx.save();
     ctx.translate(width * 0.28, height * 0.44);
     ctx.rotate(-0.34);
-    const blade1 = ctx.createLinearGradient(-240, -28, 240, 28);
+    const blade1 = ctx.createLinearGradient(-120, -14, 120, 14);
     blade1.addColorStop(0, "rgba(255,255,255,0)");
     blade1.addColorStop(0.5, "rgba(255,255,255,0.95)");
     blade1.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = blade1;
-    ctx.fillRect(-260, -22, 520, 44);
+    ctx.fillRect(-130, -11, 260, 22);
     ctx.restore();
 
     ctx.save();
     ctx.translate(width * 0.74, height * 0.42);
     ctx.rotate(0.28);
-    const blade2 = ctx.createLinearGradient(-180, -20, 180, 20);
+    const blade2 = ctx.createLinearGradient(-90, -10, 90, 10);
     blade2.addColorStop(0, "rgba(255,255,255,0)");
     blade2.addColorStop(0.5, "rgba(228,228,231,0.86)");
     blade2.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = blade2;
-    ctx.fillRect(-200, -18, 400, 36);
+    ctx.fillRect(-100, -9, 200, 18);
     ctx.restore();
 
     // Neutral silver horizon bounce band
-    const horizon = ctx.createLinearGradient(0, 240, 0, 286);
+    const horizon = ctx.createLinearGradient(0, 120, 0, 143);
     horizon.addColorStop(0, "rgba(244,244,245,0)");
     horizon.addColorStop(0.5, "rgba(244,244,245,0.78)");
     horizon.addColorStop(1, "rgba(244,244,245,0)");
     ctx.fillStyle = horizon;
-    ctx.fillRect(0, 240, width, 46);
+    ctx.fillRect(0, 120, width, 23);
 
     // Lower soft silver floor rim reflection
-    const floorRim = ctx.createLinearGradient(0, 355, 0, 415);
+    const floorRim = ctx.createLinearGradient(0, 178, 0, 208);
     floorRim.addColorStop(0, "rgba(212,212,216,0)");
     floorRim.addColorStop(0.5, "rgba(212,212,216,0.42)");
     floorRim.addColorStop(1, "rgba(212,212,216,0)");
     ctx.fillStyle = floorRim;
-    ctx.fillRect(80, 355, 864, 60);
+    ctx.fillRect(40, 178, 432, 30);
   }
 
   const equirectTex = new THREE.CanvasTexture(canvas);

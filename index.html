@@ -124,10 +124,11 @@
         root.classList.add("wynx-js-boot");
         var p = window.location.pathname;
         var hasLoaderT = /[?&]loaderT(=|&|$)/.test(window.location.search);
+        var hasHash = window.location.hash && window.location.hash.length > 1;
         var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         var seen = false;
         try { seen = window.sessionStorage.getItem("wynxsol_intro_seen") === "1"; } catch (e) {}
-        if (hasLoaderT || ((p === "/" || p === "/index.html") && !reduced && !seen)) {
+        if (hasLoaderT || (!hasHash && (p === "/" || p === "/index.html") && !reduced && !seen)) {
           root.classList.add("wynx-intro-boot");
         }
         window.setTimeout(function () {

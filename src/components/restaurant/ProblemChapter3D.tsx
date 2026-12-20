@@ -29,9 +29,9 @@ export function ProblemChapter3D() {
       renderer = new THREE.WebGLRenderer({
         canvas,
         antialias: true,
-        powerPreference: "high-performance",
+        powerPreference: "default",
       });
-      const maxDpr = window.innerWidth <= 768 ? 1.5 : 2;
+      const maxDpr = window.innerWidth <= 768 ? 1 : 1.5;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.15;
@@ -383,8 +383,9 @@ export function ProblemChapter3D() {
     };
 
     let rafId: number | null = null;
+    let contextLost = false;
     const renderLoop = (now: number) => {
-      if (!isVisible) {
+      if (!isVisible || document.hidden || contextLost) {
         rafId = null;
         return;
       }
@@ -416,15 +417,38 @@ export function ProblemChapter3D() {
       }
     };
 
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId !== null) {
+          window.cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      } else if (isVisible && !contextLost && !reducedMotion && rafId === null) {
+        rafId = window.requestAnimationFrame(renderLoop);
+      }
+    };
+    canvas.addEventListener("webglcontextlost", onContextLost);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
     let obs: IntersectionObserver | null = null;
     if ("IntersectionObserver" in window) {
       obs = new IntersectionObserver(
         (entries) => {
           isVisible = entries[0].isIntersecting;
-          if (isVisible && !reducedMotion && rafId === null) {
-            rafId = window.requestAnimationFrame(renderLoop);
-          } else if (isVisible) {
-            activeRenderer.render(scene, camera);
+          if (isVisible && !document.hidden && !contextLost) {
+            if (!reducedMotion && rafId === null) {
+              rafId = window.requestAnimationFrame(renderLoop);
+            } else {
+              activeRenderer.render(scene, camera);
+            }
           }
         },
         { rootMargin: "150px" }
@@ -446,7 +470,9 @@ export function ProblemChapter3D() {
           applyCameraForProgress(self.progress);
         },
       });
-      rafId = window.requestAnimationFrame(renderLoop);
+      if (!document.hidden && !contextLost) {
+        rafId = window.requestAnimationFrame(renderLoop);
+      }
     } else {
       activeRenderer.render(scene, camera);
     }
@@ -455,9 +481,16 @@ export function ProblemChapter3D() {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       st?.kill();
       obs?.disconnect();
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("resize", resize);
       disposables.forEach((d) => d.dispose());
       activeRenderer.dispose();
+      try {
+        if (!contextLost) activeRenderer.forceContextLoss();
+      } catch {
+        // Ignore teardown context loss errors
+      }
     };
   }, [reducedMotion]);
 

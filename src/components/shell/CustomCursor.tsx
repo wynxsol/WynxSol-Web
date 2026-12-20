@@ -22,7 +22,7 @@ export function CustomCursor() {
     let ry = -120;
     let tx = -120;
     let ty = -120;
-    let rafId = 0;
+    let rafId: number | null = null;
 
     const onMouseMove = (e: MouseEvent) => {
       tx = e.clientX;
@@ -56,6 +56,10 @@ export function CustomCursor() {
     };
 
     const loop = () => {
+      if (document.hidden) {
+        rafId = null;
+        return;
+      }
       dx += (tx - dx) * 0.55;
       dy += (ty - dy) * 0.55;
       rx += (tx - rx) * 0.18;
@@ -66,18 +70,33 @@ export function CustomCursor() {
       rafId = window.requestAnimationFrame(loop);
     };
 
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId !== null) {
+          window.cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      } else if (rafId === null) {
+        rafId = window.requestAnimationFrame(loop);
+      }
+    };
+
     window.addEventListener("mousemove", onMouseMove, { passive: true });
     window.addEventListener("touchstart", onTouchStart, { passive: true });
     document.addEventListener("mouseleave", onMouseLeave);
     document.addEventListener("mouseover", onMouseOver);
-    rafId = window.requestAnimationFrame(loop);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    if (!document.hidden) {
+      rafId = window.requestAnimationFrame(loop);
+    }
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("touchstart", onTouchStart);
       document.removeEventListener("mouseleave", onMouseLeave);
       document.removeEventListener("mouseover", onMouseOver);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [reducedMotion]);
 

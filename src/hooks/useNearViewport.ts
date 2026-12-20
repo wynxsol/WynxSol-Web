@@ -2,7 +2,8 @@ import { useEffect, useState, type RefObject } from "react";
 
 export function useNearViewport(
   ref: RefObject<Element | null>,
-  rootMargin = "500px 0px"
+  rootMargin = "500px 0px",
+  once = true
 ): boolean {
   const [isNear, setIsNear] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
@@ -10,7 +11,7 @@ export function useNearViewport(
   });
 
   useEffect(() => {
-    if (isNear) return;
+    if (once && isNear) return;
     const target = ref.current;
     if (!target || typeof IntersectionObserver === "undefined") {
       setIsNear(true);
@@ -19,9 +20,14 @@ export function useNearViewport(
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setIsNear(true);
-          observer.disconnect();
+        const intersecting = entries.some((entry) => entry.isIntersecting);
+        if (once) {
+          if (intersecting) {
+            setIsNear(true);
+            observer.disconnect();
+          }
+        } else {
+          setIsNear(intersecting);
         }
       },
       { rootMargin }
@@ -29,7 +35,7 @@ export function useNearViewport(
 
     observer.observe(target);
     return () => observer.disconnect();
-  }, [isNear, ref, rootMargin]);
+  }, [isNear, once, ref, rootMargin]);
 
   return isNear;
 }

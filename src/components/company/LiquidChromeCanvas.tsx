@@ -13,7 +13,7 @@ interface LiquidChromeCanvasProps {
  * to give liquid chrome and satin titanium sculptural tactility under studio light.
  */
 function createBrushedChromeTexture(): THREE.CanvasTexture {
-  const size = 512;
+  const size = 256;
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
@@ -32,10 +32,10 @@ function createBrushedChromeTexture(): THREE.CanvasTexture {
     }
 
     // Fine metallic micro-streaks for organic specular break-up
-    for (let i = 0; i < 900; i++) {
+    for (let i = 0; i < 400; i++) {
       const x = (i * 73) % size;
       const y = (i * 197) % size;
-      const w = 24 + (i % 64);
+      const w = 16 + (i % 40);
       const bright = i % 2 === 0;
       ctx.fillStyle = bright ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.14)";
       ctx.fillRect(x, y, w, 1.2);
@@ -64,9 +64,9 @@ export function LiquidChromeCanvas({ triggerRef, reducedMotion }: LiquidChromeCa
         canvas,
         antialias: true,
         alpha: true,
-        powerPreference: "high-performance",
+        powerPreference: "default",
       });
-      const maxDpr = window.innerWidth <= 768 ? 1.5 : 2;
+      const maxDpr = window.innerWidth <= 768 ? 1 : 1.5;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.28;
@@ -103,7 +103,7 @@ export function LiquidChromeCanvas({ triggerRef, reducedMotion }: LiquidChromeCa
     };
 
     // Enlarged primary interlocking liquid-chrome knot
-    const knotGeo = new THREE.TorusKnotGeometry(1.62, 0.4, 260, 48, 2, 3);
+    const knotGeo = new THREE.TorusKnotGeometry(1.62, 0.4, 128, 24, 2, 3);
     const liquidChromeMat = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
       metalness: 1.0,
@@ -173,7 +173,7 @@ transformed += normalize(normal) * calcLiquidDisp(position);`
     disposables.push(knotGeo, liquidChromeMat);
 
     // Enlarged secondary brushed-silver orbital ribbon with sympathetic liquid flex
-    const ribbonGeo = new THREE.TorusGeometry(2.5, 0.056, 28, 160);
+    const ribbonGeo = new THREE.TorusGeometry(2.5, 0.056, 16, 96);
     const satinChromeMat = new THREE.MeshPhysicalMaterial({
       color: 0xe4e4e7,
       metalness: 0.96,
@@ -232,7 +232,7 @@ transformed += normalize(normal) * calcRibbonDisp(position);`
     disposables.push(ribbonGeo, satinChromeMat);
 
     // Enlarged precision outer hairline architectural ring
-    const ringGeo = new THREE.TorusGeometry(2.96, 0.017, 16, 180);
+    const ringGeo = new THREE.TorusGeometry(2.96, 0.017, 12, 120);
     const hairlineMat = new THREE.MeshStandardMaterial({
       color: 0xa1a1aa,
       metalness: 0.92,
@@ -363,8 +363,9 @@ transformed += normalize(normal) * calcRibbonDisp(position);`
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
 
     let rafId: number | null = null;
+    let contextLost = false;
     const renderLoop = (now: number) => {
-      if (!isVisible) {
+      if (!isVisible || document.hidden || contextLost) {
         rafId = null;
         return;
       }
@@ -421,12 +422,33 @@ transformed += normalize(normal) * calcRibbonDisp(position);`
       }
     };
 
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId !== null) {
+          window.cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      } else if (isVisible && !contextLost && !reducedMotion && rafId === null) {
+        rafId = window.requestAnimationFrame(renderLoop);
+      }
+    };
+    canvas.addEventListener("webglcontextlost", onContextLost);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
     let obs: IntersectionObserver | null = null;
     if ("IntersectionObserver" in window) {
       obs = new IntersectionObserver(
         (entries) => {
           isVisible = entries[0].isIntersecting;
-          if (isVisible) {
+          if (isVisible && !document.hidden && !contextLost) {
             if (!reducedMotion && rafId === null) {
               rafId = window.requestAnimationFrame(renderLoop);
             } else {
@@ -450,7 +472,9 @@ transformed += normalize(normal) * calcRibbonDisp(position);`
           scrollProg = self.progress;
         },
       });
-      rafId = window.requestAnimationFrame(renderLoop);
+      if (!document.hidden && !contextLost) {
+        rafId = window.requestAnimationFrame(renderLoop);
+      }
     } else {
       liquidUniforms.uLiquidEnergy.value = 0;
       liquidUniforms.uRippleAmp.value = 0;
@@ -461,11 +485,18 @@ transformed += normalize(normal) * calcRibbonDisp(position);`
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       st?.kill();
       obs?.disconnect();
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);
       disposables.forEach((d) => d.dispose());
       activeRenderer.dispose();
+      try {
+        if (!contextLost) activeRenderer.forceContextLoss();
+      } catch {
+        // Ignore teardown context loss errors
+      }
     };
   }, [triggerRef, reducedMotion]);
 

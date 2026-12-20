@@ -26,7 +26,7 @@ interface NavigationContextValue {
   isIntroLoaderActive: boolean;
   setIntroLoaderActive: (active: boolean) => void;
   navigateWithCurtain: (to: string, customLabel?: string) => void;
-  scrollToHash: (rawHash: string) => void;
+  scrollToHash: (rawHash: string, immediate?: boolean) => void;
   scrollToTop: () => void;
   stopScroll: () => void;
   startScroll: () => void;
@@ -38,6 +38,7 @@ export function shouldShowIntroLoader(): boolean {
   if (typeof window === "undefined") return false;
   const params = new URLSearchParams(window.location.search);
   if (params.has("loaderT")) return true;
+  if (window.location.hash && window.location.hash !== "#") return false;
   const path = window.location.pathname;
   if (path !== "/" && path !== "/index.html") return false;
   const ua = navigator.userAgent || "";
@@ -124,15 +125,35 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     };
     lenis.on("scroll", onLenisScroll);
 
-    let rafId = 0;
+    let rafId: number | null = null;
     const raf = (time: number) => {
+      if (document.hidden) {
+        rafId = null;
+        return;
+      }
       lenis.raf(time);
       rafId = window.requestAnimationFrame(raf);
     };
-    rafId = window.requestAnimationFrame(raf);
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId !== null) {
+          window.cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      } else if (rafId === null) {
+        rafId = window.requestAnimationFrame(raf);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    if (!document.hidden) {
+      rafId = window.requestAnimationFrame(raf);
+    }
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
       lenis.off("scroll", onLenisScroll);
       lenis.destroy();
       if (lenisRef.current === lenis) {
@@ -164,37 +185,82 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     }
   }, [reducedMotion]);
 
+  const hashRetryTimersRef = useRef<number[]>([]);
+
+  const clearHashTimers = useCallback(() => {
+    hashRetryTimersRef.current.forEach((id) => window.clearTimeout(id));
+    hashRetryTimersRef.current = [];
+  }, []);
+
   const scrollToHash = useCallback(
-    (rawHash: string) => {
+    (rawHash: string, immediate = false) => {
+      clearHashTimers();
       const cleanId = rawHash ? rawHash.replace(/^#/, "") : "";
 
       // Always land at exact y=0 opening hero when targeting Company or empty hash
       if (!cleanId || cleanId === "company" || cleanId === "scene-opening") {
-        scrollToTop();
+        if (immediate) {
+          if (lenisRef.current) {
+            lenisRef.current.scrollTo(0, { immediate: true, force: true });
+          }
+          window.scrollTo({ top: 0, behavior: "auto" });
+        } else {
+          scrollToTop();
+        }
         return;
       }
 
-      const performScroll = () => {
-        ScrollTrigger.refresh(true);
+      const performScroll = (): boolean => {
         const targetEl = document.getElementById(cleanId);
-        if (!targetEl) return;
+        if (!targetEl) return false;
 
+        ScrollTrigger.refresh(true);
         const targetY = Math.max(0, Math.round(targetEl.getBoundingClientRect().top + window.scrollY));
-        if (lenisRef.current) {
+        if (immediate) {
+          window.scrollTo({ top: targetY, behavior: "auto" });
+          if (lenisRef.current) {
+            lenisRef.current.scrollTo(targetY, { immediate: true, force: true });
+          }
+        } else if (lenisRef.current) {
           lenisRef.current.scrollTo(targetY, { duration: 1.05, force: true });
         } else {
           window.scrollTo({ top: targetY, behavior: reducedMotion ? "auto" : "smooth" });
         }
+        return true;
       };
 
-      window.requestAnimationFrame(() => {
-        performScroll();
-        // Re-verify once sticky/WebGL heights settle after cross-page mount
-        window.setTimeout(performScroll, 220);
-      });
+      if (immediate) {
+        let attempts = 0;
+        const tryJump = () => {
+          if (performScroll()) {
+            // One settle re-snap after ScrollTrigger/layout heights stabilize
+            const settleId = window.setTimeout(() => {
+              performScroll();
+              triggerHudSync();
+            }, 260);
+            hashRetryTimersRef.current.push(settleId);
+            return;
+          }
+          attempts += 1;
+          if (attempts < 20) {
+            const retryId = window.setTimeout(tryJump, 100);
+            hashRetryTimersRef.current.push(retryId);
+          }
+        };
+        tryJump();
+      } else {
+        window.requestAnimationFrame(() => {
+          performScroll();
+          // Re-verify once sticky/WebGL heights settle after cross-page mount
+          const settleId = window.setTimeout(performScroll, 220);
+          hashRetryTimersRef.current.push(settleId);
+        });
+      }
     },
-    [reducedMotion, scrollToTop]
+    [clearHashTimers, reducedMotion, scrollToTop, triggerHudSync]
   );
+
+  useEffect(() => clearHashTimers, [clearHashTimers]);
 
   // Sync scroll position on route or hash changes
   useEffect(() => {
@@ -203,6 +269,7 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     prevPathnameRef.current = currentPath;
 
     if (pathChanged) {
+      clearHashTimers();
       if (lenisRef.current) {
         lenisRef.current.scrollTo(0, { immediate: true, force: true });
       }
@@ -210,17 +277,18 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     }
 
     const scrollTimer = window.setTimeout(() => {
-      ScrollTrigger.refresh(true);
       if (location.hash) {
-        scrollToHash(location.hash);
+        scrollToHash(location.hash, true);
+      } else {
+        ScrollTrigger.refresh(true);
       }
       triggerHudSync();
-    }, pathChanged ? 160 : 80);
+    }, pathChanged ? 120 : 60);
 
     return () => {
       window.clearTimeout(scrollTimer);
     };
-  }, [location.pathname, location.hash, scrollToHash, triggerHudSync]);
+  }, [clearHashTimers, location.pathname, location.hash, scrollToHash, triggerHudSync]);
 
   const navigateWithCurtain = useCallback(
     (to: string, customLabel?: string) => {
