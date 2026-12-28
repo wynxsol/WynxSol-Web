@@ -12,7 +12,7 @@ import {
 } from "./services";
 
 export const DEFAULT_SITE_URL = "https://wynxsol.pages.dev";
-export const SITE_LASTMOD = "2026-12-06";
+export const SITE_LASTMOD = "2026-12-29";
 export const BRAND_NAME = "WynxSol";
 export const BRAND_ALT_NAME = "Wynx Solutions";
 export const BRAND_SLOGAN = WYNXSOL_CONFIG.slogan;
