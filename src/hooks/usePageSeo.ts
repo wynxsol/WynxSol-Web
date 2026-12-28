@@ -63,6 +63,17 @@ export function usePageSeo(routePath: string): void {
 
     upsertStructuredData(seo.jsonLd);
 
+    const win = window as Window & {
+      gtag?: (...args: unknown[]) => void;
+    };
+    if (typeof win.gtag === "function") {
+      win.gtag("event", "page_view", {
+        page_title: seo.title,
+        page_location: seo.canonicalUrl,
+        page_path: seo.path,
+      });
+    }
+
     ScrollTrigger.refresh();
   }, [routePath]);
 }
